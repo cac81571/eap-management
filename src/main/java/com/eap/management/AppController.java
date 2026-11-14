@@ -274,9 +274,8 @@ public class AppController {
         }
         try {
             Path dir = project.projectPath();
-            String module = dir == null || dir.getFileName() == null ? project.getName() : dir.getFileName().toString();
             int port = config.getEap().getDebugPort();
-            Path file = LaunchJsonWriter.write(dir, module, "localhost", port);
+            Path file = LaunchJsonWriter.write(dir, project.resolvedLaunchProjectName(), "localhost", port);
             frame.log().append("APP", "launch.json を出力しました: " + file.toAbsolutePath());
             frame.log().append("APP", "デバッグ起動したあと、VS Code で「Attach to EAP」(localhost:" + port + ") を実行してください");
             Os.openFolder(file.getParent());

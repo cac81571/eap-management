@@ -26,6 +26,7 @@ class ConfigStoreTest {
         WarProject project = new WarProject();
         project.setName("shop");
         project.setProjectDir("C:/work/shop");
+        project.setLaunchProjectName("shop-module");
         project.getEnv().add(new EnvVar("PROFILE", "dev"));
         config.getProjects().add(project);
         config.setSelectedProjectId(project.getId());
@@ -39,6 +40,7 @@ class ConfigStoreTest {
         assertEquals(DeployMode.CLI, loaded.getEap().getDeployMode());
         assertEquals(1, loaded.getProjects().size());
         assertEquals("shop", loaded.getProjects().getFirst().getName());
+        assertEquals("shop-module", loaded.getProjects().getFirst().getLaunchProjectName());
         assertEquals("dev", loaded.getProjects().getFirst().getEnv().getFirst().getValue());
         assertEquals(project.getId(), loaded.getSelectedProjectId());
         assertTrue(loaded.isRemoveDeployedWars());

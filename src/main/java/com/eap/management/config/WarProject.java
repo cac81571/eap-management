@@ -18,6 +18,7 @@ public class WarProject {
     private String buildCommand = "mvn -DskipTests package";
     private String warPath = "target/*.war";
     private String deployName = "";
+    private String launchProjectName = "";
     private String appUrl = "";
     private List<EnvVar> env = new ArrayList<>();
 
@@ -92,6 +93,18 @@ public class WarProject {
 
     public Path projectPath() {
         return projectDir == null || projectDir.isBlank() ? null : Path.of(projectDir.trim());
+    }
+
+    /** launch.json の projectName。空ならディレクトリ名、それもなければ表示名。 */
+    public String resolvedLaunchProjectName() {
+        if (launchProjectName != null && !launchProjectName.isBlank()) {
+            return launchProjectName.trim();
+        }
+        Path dir = projectPath();
+        if (dir != null && dir.getFileName() != null) {
+            return dir.getFileName().toString();
+        }
+        return name == null ? "" : name.trim();
     }
 
     private static Optional<Path> newestMatch(Path base, String relativeGlob) throws IOException {
@@ -173,6 +186,14 @@ public class WarProject {
 
     public void setDeployName(String deployName) {
         this.deployName = deployName == null ? "" : deployName;
+    }
+
+    public String getLaunchProjectName() {
+        return launchProjectName == null ? "" : launchProjectName;
+    }
+
+    public void setLaunchProjectName(String launchProjectName) {
+        this.launchProjectName = launchProjectName == null ? "" : launchProjectName.trim();
     }
 
     public String getAppUrl() {

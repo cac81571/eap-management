@@ -20,6 +20,7 @@ public class ProjectEditDialog extends JDialog {
     private final JTextField buildCommand = new JTextField();
     private final JTextField warPath = new JTextField();
     private final JTextField deployName = new JTextField();
+    private final JTextField launchProjectName = new JTextField();
     private final JTextField appUrl = new JTextField();
     private boolean accepted;
 
@@ -32,6 +33,9 @@ public class ProjectEditDialog extends JDialog {
         buildCommand.setText(project.getBuildCommand());
         warPath.setText(project.getWarPath());
         deployName.setText(project.getDeployName());
+        deployName.putClientProperty("JTextField.placeholderText", "空ならビルドした WAR のファイル名そのまま");
+        launchProjectName.setText(project.getLaunchProjectName());
+        launchProjectName.putClientProperty("JTextField.placeholderText", "空ならディレクトリ名（launch.json の projectName）");
         appUrl.setText(project.getAppUrl());
         appUrl.putClientProperty("JTextField.placeholderText", "/app または http://localhost:8080/app");
 
@@ -58,7 +62,8 @@ public class ProjectEditDialog extends JDialog {
         UiUtils.addFormRow(form, gbc, 2, "ビルドコマンド", buildCommand);
         UiUtils.addFormRow(form, gbc, 3, "WAR パス", warPath);
         UiUtils.addFormRow(form, gbc, 4, "デプロイ名", deployName);
-        UiUtils.addFormRow(form, gbc, 5, "アプリ URL", appUrl);
+        UiUtils.addFormRow(form, gbc, 5, "projectName (launch.json)", launchProjectName);
+        UiUtils.addFormRow(form, gbc, 6, "アプリ URL", appUrl);
 
         JButton ok = new JButton("保存");
         JButton cancel = new JButton("キャンセル");
@@ -77,7 +82,7 @@ public class ProjectEditDialog extends JDialog {
 
         add(form, BorderLayout.CENTER);
         add(buttons, BorderLayout.SOUTH);
-        setSize(640, 400);
+        setSize(640, 440);
         setLocationRelativeTo(owner);
     }
 
@@ -91,6 +96,7 @@ public class ProjectEditDialog extends JDialog {
         project.setBuildCommand(buildCommand.getText().trim());
         project.setWarPath(warPath.getText().trim());
         project.setDeployName(deployName.getText().trim());
+        project.setLaunchProjectName(launchProjectName.getText().trim());
         project.setAppUrl(appUrl.getText().trim());
     }
 }

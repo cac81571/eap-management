@@ -63,4 +63,15 @@ class WarProjectTest {
         project.setWarPath("target/*.war");
         assertEquals("", project.suggestedContextRoot());
     }
+
+    @Test
+    void resolvedLaunchProjectNameUsesOverrideOrDirectoryName() {
+        WarProject project = new WarProject();
+        project.setName("表示名");
+        project.setProjectDir(temp.resolve("springmvc-probe").toString());
+        assertEquals("springmvc-probe", project.resolvedLaunchProjectName());
+
+        project.setLaunchProjectName("probe");
+        assertEquals("probe", project.resolvedLaunchProjectName());
+    }
 }
