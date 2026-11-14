@@ -32,6 +32,30 @@ public class ProcessService {
     public CommandResult run(List<String> command, Path workDir, Map<String, String> extraEnv, String source,
                              LogListener log, Duration timeout) throws IOException, InterruptedException {
         Process process = start(command, workDir, extraEnv, source, log);
+        return waitFor(process, source, log, timeout);
+    }
+
+    /** 標準出力（とエラー）をファイルへリダイレクトして実行する。 */
+    public CommandResult runRedirectOutput(List<String> command, Path workDir, Map<String, String> extraEnv,
+                                           Path outputFile, String source, LogListener log, Duration timeout)
+            throws IOException, InterruptedException {
+        if (outputFile == null) {
+            throw new IOException("出力ファイルが未指定です");
+        }
+        Path parent = outputFile.getParent();
+        if (parent != null) {
+            java.nio.file.Files.createDirectories(parent);
+        }
+        ProcessBuilder builder = newBuilder(command, workDir, extraEnv);
+        builder.redirectErrorStream(true);
+        builder.redirectOutput(outputFile.toFile());
+        log.append(source, String.join(" ", command) + " > " + outputFile);
+        Process process = builder.start();
+        return waitFor(process, source, log, timeout);
+    }
+
+    private CommandResult waitFor(Process process, String source, LogListener log, Duration timeout)
+            throws InterruptedException {
         boolean finished = process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS);
         if (!finished) {
             process.destroyForcibly();

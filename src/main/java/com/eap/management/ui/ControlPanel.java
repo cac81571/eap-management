@@ -4,12 +4,17 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -19,6 +24,8 @@ import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.UIManager;
 
 import com.eap.management.config.WarProject;
@@ -54,11 +61,16 @@ public class ControlPanel extends JPanel {
 
         void onOpenStandaloneConf();
 
-        void onOpenApp();
+        void onExportJvmDumps();
+
+        void onOpenJvmDumpFolder();
     }
 
     private final JLabel statusDot = new JLabel("●");
     private final JLabel statusLabel = new JLabel("停止");
+    private final JLabel pidLabel = new JLabel("");
+    private Long currentPid;
+    private Timer pidCopiedReset;
     private final JLabel eapHint = new JLabel("EAP ホームが未設定です");
     private final LinkLabel managementLink = new LinkLabel();
     private final LinkLabel httpLink = new LinkLabel();
@@ -80,9 +92,10 @@ public class ControlPanel extends JPanel {
     private final JButton exportTasksJsonButton = new JButton("tasks.json を出力");
     private final JCheckBox removeDeployedWars = new JCheckBox("既存の WAR を削除する", true);
     private final JButton openDeploymentsButton = new JButton("deployments を開く");
-    private final JButton openConfigButton = new JButton("設定ファイルを開く");
+    private final JButton openConfigButton = new JButton("standalone.xml を開く");
     private final JButton openStandaloneConfButton = new JButton("standalone.conf.bat を開く");
-    private final JButton openAppButton = new JButton("アプリを開く");
+    private final JButton exportJvmDumpsButton = new JButton("JVM ログを出力");
+    private final JButton openJvmDumpFolderButton = new JButton("JVMログフォルダを開く");
     private final EnvTablePanel globalEnv = new EnvTablePanel();
     private final EnvTablePanel projectEnv = new EnvTablePanel();
 
@@ -114,7 +127,8 @@ public class ControlPanel extends JPanel {
         Icons.apply(openDeploymentsButton, Icons.folder());
         Icons.apply(openConfigButton, Icons.file());
         Icons.apply(openStandaloneConfButton, Icons.settings());
-        Icons.apply(openAppButton, Icons.browser());
+        Icons.apply(exportJvmDumpsButton, Icons.file());
+        Icons.apply(openJvmDumpFolderButton, Icons.folder());
 
         startButton.addActionListener(e -> fire(Listener::onStart));
         startDebugButton.addActionListener(e -> fire(Listener::onStartDebug));
@@ -130,7 +144,8 @@ public class ControlPanel extends JPanel {
         openDeploymentsButton.addActionListener(e -> fire(Listener::onOpenDeployments));
         openConfigButton.addActionListener(e -> fire(Listener::onOpenConfig));
         openStandaloneConfButton.addActionListener(e -> fire(Listener::onOpenStandaloneConf));
-        openAppButton.addActionListener(e -> fire(Listener::onOpenApp));
+        exportJvmDumpsButton.addActionListener(e -> fire(Listener::onExportJvmDumps));
+        openJvmDumpFolderButton.addActionListener(e -> fire(Listener::onOpenJvmDumpFolder));
         removeDeployedWars.addActionListener(e -> fire(l -> l.onRemoveDeployedWarsChanged(removeDeployedWars.isSelected())));
     }
 
@@ -147,7 +162,7 @@ public class ControlPanel extends JPanel {
     }
 
     public void setStatus(EapStatus status, String hint, String managementEndpoint, String managementUrl,
-                          String httpUrl, boolean debug) {
+                          String httpUrl, boolean debug, Long pid) {
         statusLabel.setText(status == EapStatus.RUNNING && debug ? "稼働中 (デバッグ)" : status.label());
         Color color = switch (status) {
             case RUNNING -> new Color(46, 160, 67);
@@ -157,6 +172,24 @@ public class ControlPanel extends JPanel {
         };
         statusDot.setForeground(color);
         statusLabel.setForeground(color);
+        if (pid != null && pid > 0) {
+            currentPid = pid;
+            if (pidCopiedReset == null || !pidCopiedReset.isRunning()) {
+                pidLabel.setText("PID " + pid);
+            }
+            pidLabel.setToolTipText("クリックで PID をコピー");
+            pidLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            pidLabel.setVisible(true);
+        } else {
+            currentPid = null;
+            if (pidCopiedReset != null) {
+                pidCopiedReset.stop();
+            }
+            pidLabel.setText("");
+            pidLabel.setToolTipText(null);
+            pidLabel.setCursor(Cursor.getDefaultCursor());
+            pidLabel.setVisible(false);
+        }
 
         CardLayout cards = (CardLayout) eapInfo.getLayout();
         if (managementUrl != null && !managementUrl.isBlank() && httpUrl != null && !httpUrl.isBlank()) {
@@ -194,7 +227,7 @@ public class ControlPanel extends JPanel {
                 : lastDeployedName));
     }
 
-    public void setBusy(EapStatus status, boolean jobBusy, boolean hasProject, boolean eapConfigured) {
+    public void setBusy(EapStatus status, boolean jobBusy, boolean hasProject, boolean eapConfigured, boolean hasPid) {
         boolean eapBusy = status.transitioning();
         startButton.setEnabled(!eapBusy && !jobBusy && eapConfigured);
         startDebugButton.setEnabled(!eapBusy && !jobBusy && eapConfigured);
@@ -209,6 +242,8 @@ public class ControlPanel extends JPanel {
         openDeploymentsButton.setEnabled(eapConfigured);
         openConfigButton.setEnabled(eapConfigured);
         openStandaloneConfButton.setEnabled(eapConfigured);
+        exportJvmDumpsButton.setEnabled(!jobBusy && hasPid);
+        openJvmDumpFolderButton.setEnabled(true);
     }
 
     public void setRemoveDeployedWars(boolean enabled) {
@@ -218,6 +253,17 @@ public class ControlPanel extends JPanel {
     private JPanel eapCard() {
         statusDot.setFont(statusDot.getFont().deriveFont(Font.BOLD, 14f));
         statusLabel.setFont(statusLabel.getFont().deriveFont(Font.BOLD, 13f));
+        pidLabel.setFont(pidLabel.getFont().deriveFont(Font.PLAIN, 12f));
+        pidLabel.setForeground(UIManager.getColor("Label.disabledForeground"));
+        pidLabel.setVisible(false);
+        pidLabel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (SwingUtilities.isLeftMouseButton(e)) {
+                    copyPid();
+                }
+            }
+        });
         eapHint.setForeground(UIManager.getColor("Label.disabledForeground"));
         eapHint.setHorizontalAlignment(JLabel.RIGHT);
 
@@ -235,7 +281,8 @@ public class ControlPanel extends JPanel {
 
         JPanel body = stacked(
                 buttonRow(startButton, startDebugButton, stopButton, restartButton),
-                buttonRow(openDeploymentsButton, openConfigButton, openStandaloneConfButton, openAppButton)
+                buttonRow(openDeploymentsButton, openConfigButton, openStandaloneConfButton),
+                buttonRow(exportJvmDumpsButton, openJvmDumpFolderButton)
         );
 
         JPanel card = card();
@@ -305,6 +352,7 @@ public class ControlPanel extends JPanel {
         status.setOpaque(false);
         status.add(statusDot);
         status.add(statusLabel);
+        status.add(pidLabel);
         return status;
     }
 
@@ -372,6 +420,25 @@ public class ControlPanel extends JPanel {
         return card;
     }
 
+    private void copyPid() {
+        if (currentPid == null || currentPid <= 0) {
+            return;
+        }
+        Toolkit.getDefaultToolkit().getSystemClipboard()
+                .setContents(new StringSelection(Long.toString(currentPid)), null);
+        pidLabel.setText("PID " + currentPid + " をコピーしました");
+        if (pidCopiedReset != null) {
+            pidCopiedReset.stop();
+        }
+        pidCopiedReset = new Timer(1500, e -> {
+            if (currentPid != null && currentPid > 0) {
+                pidLabel.setText("PID " + currentPid);
+            }
+        });
+        pidCopiedReset.setRepeats(false);
+        pidCopiedReset.start();
+    }
+
     private void fire(java.util.function.Consumer<Listener> action) {
         if (listener != null) {
             action.accept(listener);
@@ -393,6 +460,9 @@ public class ControlPanel extends JPanel {
         }
         if (eapHint != null) {
             eapHint.setForeground(UIManager.getColor("Label.disabledForeground"));
+        }
+        if (pidLabel != null) {
+            pidLabel.setForeground(UIManager.getColor("Label.disabledForeground"));
         }
         if (lastDeployedLabel != null) {
             lastDeployedLabel.setForeground(UIManager.getColor("Label.disabledForeground"));

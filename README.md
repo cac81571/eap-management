@@ -4,7 +4,8 @@ JBoss / WildFly EAP の起動・停止、複数 WAR プロジェクトのビル�
 
 ## できること
 
-- EAP の起動 / デバッグ起動 / 停止（`standalone --debug` と `jboss-cli`）
+- EAP の起動 / デバッグ起動 / 停止（`standalone --debug` と `jboss-cli`）。稼働中は管理ポートから PID を表示（クリックでコピー）
+- PID 取得時に **JVM ログを出力**（スレッドダンプ / ヒープヒストグラム / ヒープダンプを選択可）。`%USERPROFILE%\.eap-management\jvm-dumps\` へ保存し、**JVMログフォルダを開く** で参照
 - ManagementRealm 用の管理ユーザ / パスワードは任意。両方そろっているときだけ jboss-cli に付け、空なら認証なし（パスワードは VS Code の `settings.json` には出さない）
 - EAP 設定の **管理ユーザを作成** で `add-user` を実行し、管理コンソール用ユーザを作成・更新
 - 選択プロジェクトへ VS Code 用 `launch.json`（Attach to EAP）と `tasks.json`（GUI と同じ起動 / 停止 / ビルド / デプロイ / アンデプロイ。パスは `settings.json` の `eap.*` を `${config:eap.home}` で参照）を出力

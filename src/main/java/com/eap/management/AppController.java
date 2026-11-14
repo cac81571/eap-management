@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -19,12 +20,15 @@ import com.eap.management.process.CommandResult;
 import com.eap.management.process.DeployService;
 import com.eap.management.process.EapService;
 import com.eap.management.process.EapStatus;
+import com.eap.management.process.JvmDumpService;
+import com.eap.management.process.JvmDumpType;
 import com.eap.management.process.LaunchJsonWriter;
 import com.eap.management.process.ManagementUserService;
 import com.eap.management.process.Os;
 import com.eap.management.process.ProcessService;
 import com.eap.management.process.TasksJsonWriter;
 import com.eap.management.ui.EapSettingsDialog;
+import com.eap.management.ui.JvmDumpDialog;
 import com.eap.management.ui.MainFrame;
 import com.eap.management.ui.ProjectEditDialog;
 import com.eap.management.ui.Theme;
@@ -37,6 +41,7 @@ public class AppController {
     private final BuildService buildService;
     private final DeployService deployService;
     private final ManagementUserService managementUserService;
+    private final JvmDumpService jvmDumpService;
     private final ExecutorService workers = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "eap-manager-worker");
         thread.setDaemon(true);
@@ -55,6 +60,7 @@ public class AppController {
         this.buildService = new BuildService(processes);
         this.deployService = new DeployService(processes);
         this.managementUserService = new ManagementUserService(processes);
+        this.jvmDumpService = new JvmDumpService(processes);
         this.poller = new Timer(1500, e -> refresh());
     }
 
@@ -176,8 +182,13 @@ public class AppController {
             }
 
             @Override
-            public void onOpenApp() {
-                openApp();
+            public void onExportJvmDumps() {
+                exportJvmDumps();
+            }
+
+            @Override
+            public void onOpenJvmDumpFolder() {
+                openJvmDumpFolder();
             }
         });
         frame.controls().setRemoveDeployedWars(config.isRemoveDeployedWars());
@@ -324,13 +335,42 @@ public class AppController {
         }
     }
 
+    private void exportJvmDumps() {
+        OptionalLong resolved = eapService.pid(config.getEap());
+        if (resolved.isEmpty()) {
+            UiUtils.error(frame, "EAP の PID が取得できていません。EAP が起動しているか確認してください。");
+            return;
+        }
+        long pid = resolved.getAsLong();
+        String deployedName = config.findProject(config.getLastDeployedProjectId())
+                .map(WarProject::getName)
+                .orElse("");
+        JvmDumpDialog dialog = new JvmDumpDialog(frame, pid, JvmDumpService.dumpsDirectory(), deployedName);
+        dialog.setVisible(true);
+        if (!dialog.isAccepted()) {
+            return;
+        }
+        java.util.Set<JvmDumpType> types = dialog.selectedTypes();
+        String stamp = dialog.timestamp();
+        runJob("JVM ログ出力", () -> jvmDumpService.dump(pid, deployedName, types, stamp, frame.log()));
+    }
+
+    private void openJvmDumpFolder() {
+        try {
+            Path dir = jvmDumpService.ensureDumpsDirectory();
+            Os.openFolder(dir);
+        } catch (IOException e) {
+            UiUtils.error(frame, "JVM ログフォルダを開けませんでした。", e);
+        }
+    }
+
     private void openConfigFile() {
         Path file = config.getEap().configFilePath();
-        frame.log().append("APP", "設定ファイルを開きます: " + file);
+        frame.log().append("APP", "standalone.xml を開きます: " + file);
         try {
             Os.openFile(file);
         } catch (IOException e) {
-            UiUtils.error(frame, "設定ファイルを開けませんでした。", e);
+            UiUtils.error(frame, "standalone.xml を開けませんでした。", e);
         }
     }
 
@@ -342,23 +382,6 @@ public class AppController {
         } catch (IOException e) {
             UiUtils.error(frame, "standalone.conf を開けませんでした。", e);
         }
-    }
-
-    private void openApp() {
-        WarProject project = config.selectedProject().orElse(null);
-        String url = project == null
-                ? config.getEap().httpBaseUrl()
-                : project.resolveAppUrl(config.getEap().httpBaseUrl());
-        frame.log().append("APP", "ブラウザを開きます: " + url);
-        Thread thread = new Thread(() -> {
-            try {
-                Os.browse(url);
-            } catch (Exception e) {
-                SwingUtilities.invokeLater(() -> UiUtils.error(frame, "ブラウザを開けませんでした: " + url, e));
-            }
-        }, "open-browser");
-        thread.setDaemon(true);
-        thread.start();
     }
 
     private WarProject requireProject() {
@@ -431,6 +454,7 @@ public class AppController {
         String managementEndpoint = null;
         String managementUrl = null;
         String httpUrl = null;
+        Long pid = null;
         if (!configured) {
             hint = "EAP ホームを設定してください";
         } else if (status == EapStatus.RUNNING) {
@@ -440,12 +464,17 @@ public class AppController {
             if (eapService.isDebugMode()) {
                 hint = "デバッグ localhost:" + config.getEap().getDebugPort();
             }
+            pid = boxedPid(eapService.pid(config.getEap()));
+        } else if (status == EapStatus.STARTING || status == EapStatus.STOPPING || status == EapStatus.RESTARTING) {
+            hint = config.getEap().getHome();
+            pid = boxedPid(eapService.pid(config.getEap()));
         } else {
             hint = config.getEap().getHome();
         }
         frame.controls().setStatus(
-                status, hint, managementEndpoint, managementUrl, httpUrl, eapService.isDebugMode());
-        frame.controls().setBusy(status, jobBusy, config.selectedProject().isPresent(), configured);
+                status, hint, managementEndpoint, managementUrl, httpUrl, eapService.isDebugMode(), pid);
+        frame.controls().setBusy(
+                status, jobBusy, config.selectedProject().isPresent(), configured, pid != null && pid > 0);
         String lastName = config.findProject(config.getLastDeployedProjectId())
                 .map(WarProject::getName)
                 .orElse("");
@@ -456,6 +485,10 @@ public class AppController {
         WarProject selected = config.selectedProject().orElse(null);
         String appUrl = selected == null ? "" : selected.resolveAppUrl(config.getEap().httpBaseUrl());
         frame.controls().setSelectedProject(selected, lastName, appUrl);
+    }
+
+    private static Long boxedPid(OptionalLong pid) {
+        return pid.isPresent() ? pid.getAsLong() : null;
     }
 
     private void persistQuietly() {

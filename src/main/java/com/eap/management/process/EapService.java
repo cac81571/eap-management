@@ -8,7 +8,9 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -72,6 +74,44 @@ public class EapService {
 
     public boolean isDebugMode() {
         return debugMode.get();
+    }
+
+    /** EAP の Java プロセス PID。管理ポートの待ち受け、または起動したプロセスの子孫から解決する。 */
+    public OptionalLong pid(EapSettings settings) {
+        Process owned = process.get();
+        if (owned != null && owned.isAlive()) {
+            OptionalLong javaPid = javaDescendantPid(owned.toHandle());
+            if (javaPid.isPresent()) {
+                return javaPid;
+            }
+        }
+        if (settings != null && settings.looksInstalled() && isManagementReachable(settings)) {
+            OptionalLong listening = ListeningPid.find(settings.getManagementPort());
+            if (listening.isPresent()) {
+                return listening;
+            }
+        }
+        return OptionalLong.empty();
+    }
+
+    static OptionalLong javaDescendantPid(ProcessHandle root) {
+        if (root == null) {
+            return OptionalLong.empty();
+        }
+        return root.descendants()
+                .filter(EapService::looksLikeJava)
+                .mapToLong(ProcessHandle::pid)
+                .findFirst();
+    }
+
+    private static boolean looksLikeJava(ProcessHandle handle) {
+        return handle.info().command()
+                .map(command -> {
+                    String lower = command.toLowerCase(Locale.ROOT);
+                    return lower.endsWith("java") || lower.endsWith("java.exe") || lower.contains("\\java")
+                            || lower.contains("/java");
+                })
+                .orElse(false);
     }
 
     public void markStopping() {
