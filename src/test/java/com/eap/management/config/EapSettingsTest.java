@@ -1,12 +1,22 @@
 package com.eap.management.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
 
 class EapSettingsTest {
+    @Test
+    void consoleWindowDefaultsToFalse() {
+        assertFalse(new EapSettings().isConsoleWindow());
+        EapSettings settings = new EapSettings();
+        settings.setConsoleWindow(true);
+        assertTrue(settings.isConsoleWindow());
+    }
+
     @Test
     void configFilePathUsesStandaloneConfiguration() {
         EapSettings settings = new EapSettings();

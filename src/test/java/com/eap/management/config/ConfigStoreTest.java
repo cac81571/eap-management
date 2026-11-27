@@ -23,6 +23,7 @@ class ConfigStoreTest {
         config.getEap().setHome("C:/eap");
         config.getEap().setHttpPort(8180);
         config.getEap().setDeployMode(DeployMode.CLI);
+        config.getEap().setConsoleWindow(true);
         WarProject project = new WarProject();
         project.setName("shop");
         project.setProjectDir("C:/work/shop");
@@ -41,6 +42,7 @@ class ConfigStoreTest {
         assertEquals("C:/eap", loaded.getEap().getHome());
         assertEquals(8180, loaded.getEap().getHttpPort());
         assertEquals(DeployMode.CLI, loaded.getEap().getDeployMode());
+        assertTrue(loaded.getEap().isConsoleWindow());
         assertEquals(1, loaded.getProjects().size());
         assertEquals("shop", loaded.getProjects().getFirst().getName());
         assertEquals(BuildTool.GRADLE, loaded.getProjects().getFirst().getBuildTool());

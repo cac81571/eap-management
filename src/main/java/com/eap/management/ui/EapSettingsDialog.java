@@ -8,6 +8,7 @@ import java.nio.file.Path;
 
 import javax.swing.ButtonGroup;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
@@ -33,6 +34,7 @@ public class EapSettingsDialog extends JDialog {
     private final JPasswordField managementPassword = new JPasswordField();
     private final JComboBox<String> consoleEncoding = new JComboBox<>(
             ConsoleEncoding.choices().toArray(String[]::new));
+    private final JCheckBox consoleWindow = new JCheckBox("コンソールウィンドウで起動");
     private final JRadioButton directoryMode = new JRadioButton("ディレクトリコピー (standalone/deployments)");
     private final JRadioButton cliMode = new JRadioButton("jboss-cli");
     private final JButton createManagementUser = new JButton("管理ユーザを作成");
@@ -54,6 +56,8 @@ public class EapSettingsDialog extends JDialog {
         managementUser.setText(settings.getManagementUser());
         managementPassword.setText(settings.getManagementPassword());
         consoleEncoding.setSelectedItem(ConsoleEncoding.normalize(settings.getConsoleEncoding()));
+        consoleWindow.setSelected(settings.isConsoleWindow());
+        consoleWindow.setToolTipText("オンにすると EAP ログは別コンソールに表示されます");
         directoryMode.setSelected(settings.getDeployMode() == DeployMode.DIRECTORY);
         cliMode.setSelected(settings.getDeployMode() == DeployMode.CLI);
         ButtonGroup group = new ButtonGroup();
@@ -88,12 +92,16 @@ public class EapSettingsDialog extends JDialog {
         UiUtils.addFormRow(form, gbc, 5, "デバッグポート", debugPort);
         UiUtils.addFormRow(form, gbc, 6, "追加引数", extraArgs);
         UiUtils.addFormRow(form, gbc, 7, "ログ文字コード", consoleEncoding);
-        UiUtils.addFormRow(form, gbc, 8, "管理ユーザ（任意）", managementUser);
-        UiUtils.addFormRow(form, gbc, 9, "管理パスワード（任意）", managementPassword);
-        UiUtils.addFormRow(form, gbc, 10, "", authHint);
-        UiUtils.addFormRow(form, gbc, 11, "", createManagementUser);
-        UiUtils.addFormRow(form, gbc, 12, "デプロイ方式", directoryMode);
-        gbc.gridy = 13;
+        UiUtils.addFormRow(form, gbc, 8, "", consoleWindow);
+        JLabel consoleHint = new JLabel("オンにすると EAP ログは別コンソールに表示されます");
+        consoleHint.setForeground(javax.swing.UIManager.getColor("Label.disabledForeground"));
+        UiUtils.addFormRow(form, gbc, 9, "", consoleHint);
+        UiUtils.addFormRow(form, gbc, 10, "管理ユーザ（任意）", managementUser);
+        UiUtils.addFormRow(form, gbc, 11, "管理パスワード（任意）", managementPassword);
+        UiUtils.addFormRow(form, gbc, 12, "", authHint);
+        UiUtils.addFormRow(form, gbc, 13, "", createManagementUser);
+        UiUtils.addFormRow(form, gbc, 14, "デプロイ方式", directoryMode);
+        gbc.gridy = 15;
         gbc.gridx = 1;
         form.add(cliMode, gbc);
 
@@ -115,7 +123,7 @@ public class EapSettingsDialog extends JDialog {
 
         add(form, BorderLayout.CENTER);
         add(buttons, BorderLayout.SOUTH);
-        setSize(640, 660);
+        setSize(640, 720);
         setLocationRelativeTo(owner);
     }
 
@@ -137,6 +145,7 @@ public class EapSettingsDialog extends JDialog {
         settings.setDebugPort(parsePort(debugPort.getText(), "デバッグポート"));
         settings.setExtraArgs(extraArgs.getText().trim());
         settings.setConsoleEncoding((String) consoleEncoding.getSelectedItem());
+        settings.setConsoleWindow(consoleWindow.isSelected());
         settings.setManagementUser(managementUser.getText());
         settings.setManagementPassword(new String(managementPassword.getPassword()));
         settings.setDeployMode(cliMode.isSelected() ? DeployMode.CLI : DeployMode.DIRECTORY);

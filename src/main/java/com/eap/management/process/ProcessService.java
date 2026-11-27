@@ -29,6 +29,22 @@ public class ProcessService {
         return process;
     }
 
+    /** 別コンソールで起動する。出力は GUI に取り込まない。 */
+    public Process startInConsole(List<String> command, Path workDir, Map<String, String> extraEnv, String source,
+                                  LogListener log) throws IOException {
+        ProcessBuilder builder = new ProcessBuilder(command);
+        if (workDir != null) {
+            builder.directory(workDir.toFile());
+        }
+        if (extraEnv != null && !extraEnv.isEmpty()) {
+            builder.environment().putAll(extraEnv);
+        }
+        builder.redirectErrorStream(true);
+        builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+        log.append(source, "コンソールで起動: " + String.join(" ", command));
+        return builder.start();
+    }
+
     public CommandResult run(List<String> command, Path workDir, Map<String, String> extraEnv, String source,
                              LogListener log, Duration timeout) throws IOException, InterruptedException {
         Process process = start(command, workDir, extraEnv, source, log);

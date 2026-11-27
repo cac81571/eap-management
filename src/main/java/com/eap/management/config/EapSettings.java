@@ -14,6 +14,7 @@ public class EapSettings {
     private int debugPort = 8787;
     private String extraArgs = "";
     private String consoleEncoding = "AUTO";
+    private boolean consoleWindow = false;
     private DeployMode deployMode = DeployMode.DIRECTORY;
     private String managementUser = "";
     private String managementPassword = "";
@@ -175,6 +176,14 @@ public class EapSettings {
 
     public void setConsoleEncoding(String consoleEncoding) {
         this.consoleEncoding = consoleEncoding == null || consoleEncoding.isBlank() ? "AUTO" : consoleEncoding;
+    }
+
+    public boolean isConsoleWindow() {
+        return consoleWindow;
+    }
+
+    public void setConsoleWindow(boolean consoleWindow) {
+        this.consoleWindow = consoleWindow;
     }
 
     public DeployMode getDeployMode() {

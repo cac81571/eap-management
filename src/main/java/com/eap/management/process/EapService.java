@@ -160,18 +160,31 @@ public class EapService {
         }
         log.append("EAP", "起動します: " + script + " " + String.join(" ", args));
         try {
-            Process started = processes.start(Os.script(script, args), settings.homePath(), env, "EAP", (source, line) -> {
-                log.append(source, line);
-                if (looksStarted(line)) {
-                    startRequested.set(false);
-                    status.set(EapStatus.RUNNING);
-                }
-                if (looksFailed(line)) {
-                    startRequested.set(false);
-                    status.compareAndSet(EapStatus.STARTING, EapStatus.STOPPED);
-                }
-            });
-            process.set(started);
+            if (settings.isConsoleWindow()) {
+                List<String> console = ConsoleCommands.launch(settings.homePath(), script, args);
+                processes.startInConsole(console, settings.homePath(), env, "EAP", log);
+                process.set(null);
+                log.append("EAP", "コンソールウィンドウで起動しました（状態は管理ポートで監視します）");
+            } else {
+                Process started = processes.start(Os.script(script, args), settings.homePath(), env, "EAP",
+                        (source, line) -> {
+                            log.append(source, line);
+                            if (looksStarted(line)) {
+                                startRequested.set(false);
+                                status.set(EapStatus.RUNNING);
+                            }
+                            if (looksFailed(line)) {
+                                startRequested.set(false);
+                                status.compareAndSet(EapStatus.STARTING, EapStatus.STOPPED);
+                            }
+                        });
+                process.set(started);
+            }
+        } catch (IllegalStateException e) {
+            startRequested.set(false);
+            debugMode.set(false);
+            status.set(EapStatus.STOPPED);
+            throw new IOException(e.getMessage(), e);
         } catch (IOException e) {
             startRequested.set(false);
             debugMode.set(false);

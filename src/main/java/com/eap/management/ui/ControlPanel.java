@@ -49,6 +49,8 @@ public class ControlPanel extends JPanel {
 
         void onRemoveDeployedWarsChanged(boolean enabled);
 
+        void onConsoleWindowChanged(boolean enabled);
+
         void onOpenProject();
 
         void onExportLaunchJson();
@@ -91,6 +93,7 @@ public class ControlPanel extends JPanel {
     private final JButton exportLaunchJsonButton = new JButton("launch.json を出力");
     private final JButton exportTasksJsonButton = new JButton("tasks.json を出力");
     private final JCheckBox removeDeployedWars = new JCheckBox("既存の WAR を削除する", true);
+    private final JCheckBox consoleWindow = new JCheckBox("コンソールウィンドウで起動");
     private final JButton openDeploymentsButton = new JButton("deployments を開く");
     private final JButton openConfigButton = new JButton("standalone.xml を開く");
     private final JButton openStandaloneConfButton = new JButton("standalone.conf.bat を開く");
@@ -147,6 +150,8 @@ public class ControlPanel extends JPanel {
         exportJvmDumpsButton.addActionListener(e -> fire(Listener::onExportJvmDumps));
         openJvmDumpFolderButton.addActionListener(e -> fire(Listener::onOpenJvmDumpFolder));
         removeDeployedWars.addActionListener(e -> fire(l -> l.onRemoveDeployedWarsChanged(removeDeployedWars.isSelected())));
+        consoleWindow.setToolTipText("オンにすると EAP ログは別コンソールに表示されます");
+        consoleWindow.addActionListener(e -> fire(l -> l.onConsoleWindowChanged(consoleWindow.isSelected())));
     }
 
     public void setListener(Listener listener) {
@@ -250,6 +255,10 @@ public class ControlPanel extends JPanel {
         removeDeployedWars.setSelected(enabled);
     }
 
+    public void setConsoleWindow(boolean enabled) {
+        consoleWindow.setSelected(enabled);
+    }
+
     private JPanel eapCard() {
         statusDot.setFont(statusDot.getFont().deriveFont(Font.BOLD, 14f));
         statusLabel.setFont(statusLabel.getFont().deriveFont(Font.BOLD, 13f));
@@ -279,8 +288,10 @@ public class ControlPanel extends JPanel {
         eapInfo.add(eapHint, "hint");
         eapInfo.add(links, "links");
 
+        JPanel startRow = buttonRow(startButton, startDebugButton, stopButton, restartButton);
+        startRow.add(consoleWindow);
         JPanel body = stacked(
-                buttonRow(startButton, startDebugButton, stopButton, restartButton),
+                startRow,
                 buttonRow(openDeploymentsButton, openConfigButton, openStandaloneConfButton),
                 buttonRow(exportJvmDumpsButton, openJvmDumpFolderButton)
         );

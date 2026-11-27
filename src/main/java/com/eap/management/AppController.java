@@ -156,6 +156,12 @@ public class AppController {
             }
 
             @Override
+            public void onConsoleWindowChanged(boolean enabled) {
+                config.getEap().setConsoleWindow(enabled);
+                persistQuietly();
+            }
+
+            @Override
             public void onOpenProject() {
                 openSelectedProject();
             }
@@ -196,6 +202,7 @@ public class AppController {
             }
         });
         frame.controls().setRemoveDeployedWars(config.isRemoveDeployedWars());
+        frame.controls().setConsoleWindow(config.getEap().isConsoleWindow());
         frame.controls().globalEnv().setOnChange(this::persistQuietly);
         frame.controls().projectEnv().setOnChange(this::persistQuietly);
         reloadLists();
@@ -228,6 +235,7 @@ public class AppController {
         dialog.setVisible(true);
         if (dialog.isAccepted()) {
             dialog.applyTo(config.getEap());
+            frame.controls().setConsoleWindow(config.getEap().isConsoleWindow());
             persistQuietly();
             refresh();
             frame.log().append("APP", "EAP 設定を保存しました: " + config.getEap().getHome());
