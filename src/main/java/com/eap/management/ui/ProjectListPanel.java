@@ -20,6 +20,7 @@ import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.UIManager;
 
+import com.eap.management.config.BuildTool;
 import com.eap.management.config.WarProject;
 
 public class ProjectListPanel extends JPanel {
@@ -148,8 +149,9 @@ public class ProjectListPanel extends JPanel {
             }
             boolean deployed = project.getId().equals(lastDeployedId);
             String badge = isSelected ? "デプロイ対象" : (deployed ? "前回デプロイ" : "");
+            String tool = project.getBuildTool() == BuildTool.GRADLE ? "Gradle" : "Maven";
             label.setText("<html><b>" + escape(project.getName()) + "</b><br/>"
-                    + "<span style='font-size:10px'>" + escape(shortPath(project))
+                    + "<span style='font-size:10px'>" + tool + " · " + escape(shortPath(project))
                     + (badge.isEmpty() ? "" : " · " + badge)
                     + "</span></html>");
             label.setVerticalAlignment(SwingConstants.CENTER);
