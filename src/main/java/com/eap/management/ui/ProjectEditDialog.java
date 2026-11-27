@@ -22,6 +22,7 @@ public class ProjectEditDialog extends JDialog {
     private final JTextField warPath = new JTextField();
     private final JTextField deployName = new JTextField();
     private final JTextField launchProjectName = new JTextField();
+    private final JTextField yamlConfig = new JTextField();
     private final JTextField appUrl = new JTextField();
     private boolean accepted;
 
@@ -38,6 +39,9 @@ public class ProjectEditDialog extends JDialog {
         launchProjectName.setText(project.getLaunchProjectName());
         launchProjectName.putClientProperty("JTextField.placeholderText",
                 "空なら pom.xml の artifactId（なければディレクトリ名）");
+        yamlConfig.setText(project.getYamlConfig());
+        yamlConfig.putClientProperty("JTextField.placeholderText",
+                "空なら未使用（例: custom.yaml）。カンマ区切り可");
         appUrl.setText(project.getAppUrl());
         appUrl.putClientProperty("JTextField.placeholderText", "/app または http://localhost:8080/app");
 
@@ -68,7 +72,8 @@ public class ProjectEditDialog extends JDialog {
         UiUtils.addFormRow(form, gbc, 3, "WAR パス", warPath);
         UiUtils.addFormRow(form, gbc, 4, "デプロイ名", deployName);
         UiUtils.addFormRow(form, gbc, 5, "projectName (launch.json)", launchProjectName);
-        UiUtils.addFormRow(form, gbc, 6, "アプリ URL", appUrl);
+        UiUtils.addFormRow(form, gbc, 6, "YAML 設定 (-y)", yamlConfig);
+        UiUtils.addFormRow(form, gbc, 7, "アプリ URL", appUrl);
 
         JButton ok = new JButton("保存");
         JButton cancel = new JButton("キャンセル");
@@ -87,7 +92,7 @@ public class ProjectEditDialog extends JDialog {
 
         add(form, BorderLayout.CENTER);
         add(buttons, BorderLayout.SOUTH);
-        setSize(640, 440);
+        setSize(640, 480);
         setLocationRelativeTo(owner);
     }
 
@@ -102,6 +107,7 @@ public class ProjectEditDialog extends JDialog {
         project.setWarPath(warPath.getText().trim());
         project.setDeployName(deployName.getText().trim());
         project.setLaunchProjectName(launchProjectName.getText().trim());
+        project.setYamlConfig(yamlConfig.getText().trim());
         project.setAppUrl(appUrl.getText().trim());
     }
 }

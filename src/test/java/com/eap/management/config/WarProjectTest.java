@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -84,5 +85,13 @@ class WarProjectTest {
 
         project.setLaunchProjectName("manual");
         assertEquals("manual", project.resolvedLaunchProjectName());
+    }
+
+    @Test
+    void yamlConfigEntriesSplitsCommaSeparatedValues() {
+        WarProject project = new WarProject();
+        project.setYamlConfig(" a.yaml , b.yaml;c.yaml ");
+        assertEquals(List.of("a.yaml", "b.yaml", "c.yaml"), project.yamlConfigEntries());
+        assertTrue(project.hasYamlConfig());
     }
 }

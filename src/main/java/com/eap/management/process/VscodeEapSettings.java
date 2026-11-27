@@ -22,6 +22,7 @@ final class VscodeEapSettings {
     static final String KEY_STANDALONE_SCRIPT = "eap.standaloneScript";
     static final String KEY_CLI_SCRIPT = "eap.cliScript";
     static final String KEY_CONFIG_FILE = "eap.configFile";
+    static final String KEY_YAML_CONFIG = "eap.yamlConfig";
     static final String KEY_BIND_ADDRESS = "eap.bindAddress";
     static final String KEY_MANAGEMENT_HOST = "eap.managementHost";
     static final String KEY_HTTP_PORT = "eap.httpPort";
@@ -42,6 +43,7 @@ final class VscodeEapSettings {
     static final String STANDALONE_SCRIPT = config(KEY_STANDALONE_SCRIPT);
     static final String CLI_SCRIPT = config(KEY_CLI_SCRIPT);
     static final String CONFIG_FILE = config(KEY_CONFIG_FILE);
+    static final String YAML_CONFIG = config(KEY_YAML_CONFIG);
     static final String BIND_ADDRESS = config(KEY_BIND_ADDRESS);
     static final String MANAGEMENT_HOST = config(KEY_MANAGEMENT_HOST);
     static final String HTTP_PORT = config(KEY_HTTP_PORT);
@@ -72,6 +74,13 @@ final class VscodeEapSettings {
         root.put(KEY_STANDALONE_SCRIPT, relativeBin(eap.standaloneScript()));
         root.put(KEY_CLI_SCRIPT, relativeBin(eap.cliScript()));
         root.put(KEY_CONFIG_FILE, eap.getConfigFile());
+        if (project != null && project.hasYamlConfig()) {
+            root.put(KEY_YAML_CONFIG, project.yamlConfigEntries().size() == 1
+                    ? project.getYamlConfig()
+                    : project.yamlConfigEntries().getFirst());
+        } else {
+            root.remove(KEY_YAML_CONFIG);
+        }
         root.put(KEY_BIND_ADDRESS, eap.getBindAddress());
         root.put(KEY_MANAGEMENT_HOST, eap.managementHost());
         root.put(KEY_HTTP_PORT, eap.getHttpPort());

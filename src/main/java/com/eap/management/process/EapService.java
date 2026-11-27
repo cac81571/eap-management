@@ -125,10 +125,15 @@ public class EapService {
     }
 
     public void start(EapSettings settings, Map<String, String> env, LogListener log) throws IOException {
-        start(settings, env, log, false);
+        start(settings, env, log, false, List.of());
     }
 
     public void start(EapSettings settings, Map<String, String> env, LogListener log, boolean debug) throws IOException {
+        start(settings, env, log, debug, List.of());
+    }
+
+    public void start(EapSettings settings, Map<String, String> env, LogListener log, boolean debug,
+                      List<String> yamlConfigs) throws IOException {
         markStarting();
         if (isManagementReachable(settings)) {
             startRequested.set(false);
@@ -149,7 +154,7 @@ public class EapService {
             status.set(EapStatus.STOPPED);
             throw new IOException("EAP の standalone スクリプトが見つかりません。EAP ホームを確認してください。");
         }
-        List<String> args = startArgs(settings, debug);
+        List<String> args = startArgs(settings, debug, yamlConfigs);
         if (debug) {
             log.append("EAP", "デバッグ起動します (JDWP localhost:" + settings.getDebugPort() + ")");
         }
@@ -176,6 +181,10 @@ public class EapService {
     }
 
     static List<String> startArgs(EapSettings settings, boolean debug) {
+        return startArgs(settings, debug, List.of());
+    }
+
+    static List<String> startArgs(EapSettings settings, boolean debug, List<String> yamlConfigs) {
         List<String> args = new ArrayList<>();
         if (debug) {
             args.add("--debug");
@@ -183,6 +192,14 @@ public class EapService {
         }
         args.add("-c");
         args.add(settings.getConfigFile());
+        if (yamlConfigs != null) {
+            for (String yaml : yamlConfigs) {
+                if (yaml != null && !yaml.isBlank()) {
+                    args.add("-y");
+                    args.add(yaml.trim());
+                }
+            }
+        }
         args.add("-b");
         args.add(settings.getBindAddress());
         args.add("-bmanagement");
@@ -243,6 +260,11 @@ public class EapService {
 
     public void restart(EapSettings settings, Map<String, String> env, LogListener log)
             throws IOException, InterruptedException {
+        restart(settings, env, log, List.of());
+    }
+
+    public void restart(EapSettings settings, Map<String, String> env, LogListener log, List<String> yamlConfigs)
+            throws IOException, InterruptedException {
         status.set(EapStatus.RESTARTING);
         boolean debug = debugMode.get();
         try {
@@ -257,7 +279,7 @@ public class EapService {
                 log.append("EAP", "停止しているため再起動ではなく起動します");
             }
             status.set(EapStatus.RESTARTING);
-            start(settings, env, log, debug);
+            start(settings, env, log, debug, yamlConfigs);
         } catch (IOException | InterruptedException e) {
             if (status.get() == EapStatus.RESTARTING) {
                 status.set(isManagementReachable(settings) ? EapStatus.RUNNING : EapStatus.STOPPED);

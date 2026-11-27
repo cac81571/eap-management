@@ -35,4 +35,5 @@ class EapSettingsTest {
         settings.setConfigFile(custom.toString());
         assertEquals(custom, settings.configFilePath());
     }
+
 }

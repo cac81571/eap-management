@@ -81,7 +81,7 @@ public class EapSettingsDialog extends JDialog {
         form.setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 16, 8, 16));
         GridBagConstraints gbc = UiUtils.formConstraints();
         UiUtils.addFormRow(form, gbc, 0, "EAP ホーム", homeRow);
-        UiUtils.addFormRow(form, gbc, 1, "設定ファイル", configFile);
+        UiUtils.addFormRow(form, gbc, 1, "設定ファイル (-c)", configFile);
         UiUtils.addFormRow(form, gbc, 2, "バインドアドレス", bindAddress);
         UiUtils.addFormRow(form, gbc, 3, "HTTP ポート", httpPort);
         UiUtils.addFormRow(form, gbc, 4, "管理ポート", managementPort);

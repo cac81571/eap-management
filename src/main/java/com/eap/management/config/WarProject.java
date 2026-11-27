@@ -21,6 +21,7 @@ public class WarProject {
     private String warPath = "target/*.war";
     private String deployName = "";
     private String launchProjectName = "";
+    private String yamlConfig = "";
     private String appUrl = "";
     private List<EnvVar> env = new ArrayList<>();
 
@@ -203,6 +204,33 @@ public class WarProject {
 
     public void setLaunchProjectName(String launchProjectName) {
         this.launchProjectName = launchProjectName == null ? "" : launchProjectName.trim();
+    }
+
+    /** EAP 起動の `-y`。相対なら standalone/configuration 基準。カンマ区切り可。 */
+    public String getYamlConfig() {
+        return yamlConfig == null ? "" : yamlConfig;
+    }
+
+    public void setYamlConfig(String yamlConfig) {
+        this.yamlConfig = yamlConfig == null ? "" : yamlConfig.trim();
+    }
+
+    public List<String> yamlConfigEntries() {
+        List<String> entries = new ArrayList<>();
+        if (yamlConfig == null || yamlConfig.isBlank()) {
+            return entries;
+        }
+        for (String part : yamlConfig.split("[,;]")) {
+            String trimmed = part.trim();
+            if (!trimmed.isEmpty()) {
+                entries.add(trimmed);
+            }
+        }
+        return entries;
+    }
+
+    public boolean hasYamlConfig() {
+        return !yamlConfigEntries().isEmpty();
     }
 
     public String getAppUrl() {

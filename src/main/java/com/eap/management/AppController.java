@@ -2,6 +2,7 @@ package com.eap.management;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -95,13 +96,15 @@ public class AppController {
             @Override
             public void onStart() {
                 eapService.markStarting();
-                runJob("EAP 起動", () -> eapService.start(config.getEap(), envForSelected(), frame.log(), false));
+                runJob("EAP 起動", () -> eapService.start(
+                        config.getEap(), envForSelected(), frame.log(), false, yamlForSelected()));
             }
 
             @Override
             public void onStartDebug() {
                 eapService.markStarting();
-                runJob("EAP デバッグ起動", () -> eapService.start(config.getEap(), envForSelected(), frame.log(), true));
+                runJob("EAP デバッグ起動", () -> eapService.start(
+                        config.getEap(), envForSelected(), frame.log(), true, yamlForSelected()));
             }
 
             @Override
@@ -112,7 +115,8 @@ public class AppController {
 
             @Override
             public void onRestart() {
-                runJob("EAP 再起動", () -> eapService.restart(config.getEap(), envForSelected(), frame.log()));
+                runJob("EAP 再起動", () -> eapService.restart(
+                        config.getEap(), envForSelected(), frame.log(), yamlForSelected()));
             }
 
             @Override
@@ -399,6 +403,12 @@ public class AppController {
 
     private Map<String, String> envFor(WarProject project) {
         return EnvVar.merge(config.getGlobalEnv(), project == null ? null : project.getEnv());
+    }
+
+    private List<String> yamlForSelected() {
+        return config.selectedProject()
+                .map(WarProject::yamlConfigEntries)
+                .orElse(List.of());
     }
 
     private void runJob(String title, Job job) {

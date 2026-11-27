@@ -20,7 +20,8 @@ public final class JbossCliCommands {
 
     public static List<String> arguments(JbossCliTask task, EapSettings eap, WarProject project) {
         if (!task.cli()) {
-            return EapService.startArgs(eap, task.debug());
+            return EapService.startArgs(eap, task.debug(),
+                    project == null ? List.of() : project.yamlConfigEntries());
         }
         List<String> args = connectArgs(eap);
         args.add("--command=" + cliCommand(task, project));

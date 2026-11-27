@@ -25,8 +25,8 @@ final class EapGuiTasks {
     static List<TaskSpec> specs(AppConfig config, WarProject project) {
         EapSettings eap = config.getEap();
         List<TaskSpec> specs = new ArrayList<>();
-        specs.add(standalone(EapGuiTask.START, eap, false));
-        specs.add(standalone(EapGuiTask.START_DEBUG, eap, true));
+        specs.add(standalone(EapGuiTask.START, eap, project, false));
+        specs.add(standalone(EapGuiTask.START_DEBUG, eap, project, true));
         specs.add(cli(EapGuiTask.STOP, eap, JbossCliTask.SHUTDOWN, project));
         specs.add(TaskSpec.compound(EapGuiTask.RESTART.label(), List.of(
                 EapGuiTask.STOP.label(), EapGuiTask.START.label())));
@@ -38,11 +38,11 @@ final class EapGuiTasks {
         return specs;
     }
 
-    private static TaskSpec standalone(EapGuiTask task, EapSettings eap, boolean debug) {
+    private static TaskSpec standalone(EapGuiTask task, EapSettings eap, WarProject project, boolean debug) {
         return TaskSpec.command(
                 task.label(),
                 VscodeEapSettings.STANDALONE_SCRIPT,
-                startArgs(eap, debug),
+                startArgs(eap, project, debug),
                 VscodeEapSettings.HOME,
                 true,
                 STANDALONE_ENV
@@ -111,7 +111,7 @@ final class EapGuiTasks {
         );
     }
 
-    private static List<String> startArgs(EapSettings eap, boolean debug) {
+    private static List<String> startArgs(EapSettings eap, WarProject project, boolean debug) {
         List<String> args = new ArrayList<>();
         if (debug) {
             args.add("--debug");
@@ -119,6 +119,16 @@ final class EapGuiTasks {
         }
         args.add("-c");
         args.add(VscodeEapSettings.CONFIG_FILE);
+        List<String> yamlFiles = project == null ? List.of() : project.yamlConfigEntries();
+        if (yamlFiles.size() == 1) {
+            args.add("-y");
+            args.add(VscodeEapSettings.YAML_CONFIG);
+        } else {
+            for (String yaml : yamlFiles) {
+                args.add("-y");
+                args.add(yaml);
+            }
+        }
         args.add("-b");
         args.add(VscodeEapSettings.BIND_ADDRESS);
         args.add("-bmanagement");

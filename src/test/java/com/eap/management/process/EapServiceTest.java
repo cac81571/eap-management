@@ -31,6 +31,24 @@ class EapServiceTest {
     }
 
     @Test
+    void startArgsAddsYamlWhenConfigured() {
+        EapSettings settings = new EapSettings();
+        List<String> args = EapService.startArgs(settings, false, List.of("overlay.yaml", "extra.yaml"));
+        int first = args.indexOf("-y");
+        assertTrue(first >= 0);
+        assertEquals("overlay.yaml", args.get(first + 1));
+        assertEquals("-y", args.get(first + 2));
+        assertEquals("extra.yaml", args.get(first + 3));
+    }
+
+    @Test
+    void startArgsOmitsYamlWhenEmpty() {
+        EapSettings settings = new EapSettings();
+        List<String> args = EapService.startArgs(settings, false);
+        assertTrue(args.stream().noneMatch("-y"::equals));
+    }
+
+    @Test
     void tokenizeKeepsQuotedArguments() {
         List<String> tokens = EapService.tokenize("-Dfoo=bar  \"path with space\"   --debug");
         assertEquals(List.of("-Dfoo=bar", "path with space", "--debug"), tokens);
