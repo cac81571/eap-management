@@ -21,6 +21,7 @@ public class MainFrame extends JFrame {
     public MainFrame(AppController controller, AppConfig config) {
         super("EAP Manager");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setIconImages(Icons.appIcons());
         setSize(config.getUi().getWindowWidth(), config.getUi().getWindowHeight());
         setLocationRelativeTo(null);
         setJMenuBar(createMenuBar(controller, config));
