@@ -11,14 +11,16 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.eap.management.process.GradleProjectName;
 import com.eap.management.process.PomProjectName;
 
 public class WarProject {
     private String id = UUID.randomUUID().toString();
     private String name = "";
     private String projectDir = "";
-    private String buildCommand = "mvn -DskipTests package";
-    private String warPath = "target/*.war";
+    private BuildTool buildTool = BuildTool.MAVEN;
+    private String buildCommand = BuildTool.MAVEN.defaultBuildCommand();
+    private String warPath = BuildTool.MAVEN.defaultWarPath();
     private String deployName = "";
     private String launchProjectName = "";
     private String yamlConfig = "";
@@ -100,16 +102,19 @@ public class WarProject {
 
     /**
      * launch.json の projectName。
-     * 設定値 → pom.xml の {@code <artifactId>} → ディレクトリ名 → 表示名。
+     * 設定値 → ビルドツールの定義ファイル → ディレクトリ名 → 表示名。
      */
     public String resolvedLaunchProjectName() {
         if (launchProjectName != null && !launchProjectName.isBlank()) {
             return launchProjectName.trim();
         }
         Path dir = projectPath();
-        Optional<String> fromPom = PomProjectName.read(dir);
-        if (fromPom.isPresent()) {
-            return fromPom.get();
+        Optional<String> fromBuild = switch (getBuildTool()) {
+            case GRADLE -> GradleProjectName.read(dir);
+            case MAVEN -> PomProjectName.read(dir);
+        };
+        if (fromBuild.isPresent()) {
+            return fromBuild.get();
         }
         if (dir != null && dir.getFileName() != null) {
             return dir.getFileName().toString();
@@ -172,13 +177,21 @@ public class WarProject {
         this.projectDir = projectDir == null ? "" : projectDir;
     }
 
+    public BuildTool getBuildTool() {
+        return BuildTool.fromNullable(buildTool);
+    }
+
+    public void setBuildTool(BuildTool buildTool) {
+        this.buildTool = BuildTool.fromNullable(buildTool);
+    }
+
     public String getBuildCommand() {
         return buildCommand;
     }
 
     public void setBuildCommand(String buildCommand) {
         this.buildCommand = buildCommand == null || buildCommand.isBlank()
-                ? "mvn -DskipTests package"
+                ? getBuildTool().defaultBuildCommand()
                 : buildCommand;
     }
 
@@ -187,7 +200,9 @@ public class WarProject {
     }
 
     public void setWarPath(String warPath) {
-        this.warPath = warPath == null || warPath.isBlank() ? "target/*.war" : warPath;
+        this.warPath = warPath == null || warPath.isBlank()
+                ? getBuildTool().defaultWarPath()
+                : warPath;
     }
 
     public String getDeployName() {

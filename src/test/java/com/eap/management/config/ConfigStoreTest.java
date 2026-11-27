@@ -26,6 +26,9 @@ class ConfigStoreTest {
         WarProject project = new WarProject();
         project.setName("shop");
         project.setProjectDir("C:/work/shop");
+        project.setBuildTool(BuildTool.GRADLE);
+        project.setBuildCommand("./gradlew build -x test");
+        project.setWarPath("build/libs/*.war");
         project.setLaunchProjectName("shop-module");
         project.getEnv().add(new EnvVar("PROFILE", "dev"));
         config.getProjects().add(project);
@@ -40,6 +43,9 @@ class ConfigStoreTest {
         assertEquals(DeployMode.CLI, loaded.getEap().getDeployMode());
         assertEquals(1, loaded.getProjects().size());
         assertEquals("shop", loaded.getProjects().getFirst().getName());
+        assertEquals(BuildTool.GRADLE, loaded.getProjects().getFirst().getBuildTool());
+        assertEquals("./gradlew build -x test", loaded.getProjects().getFirst().getBuildCommand());
+        assertEquals("build/libs/*.war", loaded.getProjects().getFirst().getWarPath());
         assertEquals("shop-module", loaded.getProjects().getFirst().getLaunchProjectName());
         assertEquals("dev", loaded.getProjects().getFirst().getEnv().getFirst().getValue());
         assertEquals(project.getId(), loaded.getSelectedProjectId());

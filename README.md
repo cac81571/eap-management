@@ -10,7 +10,7 @@ JBoss / WildFly EAP の起動・停止、複数 WAR プロジェクトのビル�
 - EAP 設定の **管理ユーザを作成** で `add-user` を実行し、管理コンソール用ユーザを作成・更新
 - 選択プロジェクトへ VS Code 用 `launch.json`（Attach to EAP）と `tasks.json`（GUI と同じ起動 / 停止 / ビルド / デプロイ / アンデプロイ。パスは `settings.json` の `eap.*` を `${config:eap.home}` で参照）を出力
 - 複数 WAR プロジェクトの登録・編集・削除
-- 選択した WAR のビルド（既定は `mvn -DskipTests package`）
+- 選択した WAR のビルド（Maven / Gradle をプロジェクトごとに選択。既定コマンドはツールに応じて切替）
 - 選択した WAR のデプロイ / ビルド＋デプロイ（「既存の WAR を削除する」がオンなら既存 WAR をアンデプロイしてから配置）
 - 共通 / プロジェクト単位の環境変数管理
 - ライト / ダークテーマ
@@ -22,6 +22,7 @@ JBoss / WildFly EAP の起動・停止、複数 WAR プロジェクトのビル�
 - Java 21+
 - Maven 3.9+（ビルド時）
 - 操作対象の JBoss EAP / WildFly
+- WAR プロジェクト側のビルドツール（Maven または Gradle。Gradle は Wrapper 推奨）
 - WAR プロジェクト側のビルドツール（Maven など）
 
 ## 起動方法
@@ -47,11 +48,12 @@ mvn -q exec:java
 
 1. メニューの **設定 → EAP 設定** で EAP ホーム（例: `C:\opt\jboss-eap-7.4`）を指定します。管理ユーザ / パスワードは任意です。ローカル認証のままなら空で構いません。認証が必要なときだけ入力し、必要なら **管理ユーザを作成** で EAP に登録します。テーマは **表示 → ダークテーマ** から切り替えます。
 2. 左の **追加** から WAR プロジェクトを登録します。
-   - プロジェクトディレクトリ
-   - ビルドコマンド（既定: `mvn -DskipTests package`）
-   - WAR パス（`target/*.war` のようなグロブ可）
+   - プロジェクトディレクトリ（`pom.xml` / `build.gradle*` があればビルドツールを初期推定）
+   - ビルドツール（Maven / Gradle）
+   - ビルドコマンド（Maven 既定: `mvn -DskipTests package`、Gradle 既定: `gradlew(.bat) build -x test`）
+   - WAR パス（Maven: `target/*.war`、Gradle: `build/libs/*.war`）
    - デプロイ名（空なら WAR ファイル名）
-   - projectName (launch.json)（空なら pom.xml の `<artifactId>`、なければディレクトリ名）
+   - projectName (launch.json)（空なら Maven は `<artifactId>`、Gradle は `rootProject.name`、なければディレクトリ名）
    - YAML 設定 (-y)（空なら未使用。相対なら `standalone/configuration`。選択中プロジェクトの値が EAP 起動に使われる）
 3. 左リストで「デプロイする WAR」を選びます。
 4. **起動** で EAP を起動し、**ビルド** / **デプロイ** / **ビルド＋デプロイ** で成果物を配置します。

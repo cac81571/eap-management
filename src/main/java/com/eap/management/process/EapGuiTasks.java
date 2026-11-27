@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.eap.management.config.AppConfig;
+import com.eap.management.config.BuildTool;
 import com.eap.management.config.DeployMode;
 import com.eap.management.config.EapSettings;
 import com.eap.management.config.WarProject;
@@ -61,9 +62,14 @@ final class EapGuiTasks {
     }
 
     private static TaskSpec build(WarProject project) {
-        String command = project == null || project.getBuildCommand() == null || project.getBuildCommand().isBlank()
-                ? "mvn -DskipTests package"
-                : project.getBuildCommand().trim();
+        String command;
+        if (project == null || project.getBuildCommand() == null || project.getBuildCommand().isBlank()) {
+            command = project == null
+                    ? BuildTool.MAVEN.defaultBuildCommand()
+                    : project.getBuildTool().defaultBuildCommand();
+        } else {
+            command = project.getBuildCommand().trim();
+        }
         return TaskSpec.build(EapGuiTask.BUILD.label(), command, "${workspaceFolder}");
     }
 

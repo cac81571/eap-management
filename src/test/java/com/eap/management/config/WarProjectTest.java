@@ -71,6 +71,7 @@ class WarProjectTest {
         Files.createDirectories(dir);
         WarProject project = new WarProject();
         project.setName("表示名");
+        project.setBuildTool(BuildTool.MAVEN);
         project.setProjectDir(dir.toString());
         assertEquals("springmvc-probe", project.resolvedLaunchProjectName());
 
@@ -85,6 +86,17 @@ class WarProjectTest {
 
         project.setLaunchProjectName("manual");
         assertEquals("manual", project.resolvedLaunchProjectName());
+    }
+
+    @Test
+    void resolvedLaunchProjectNameUsesGradleRootProjectName() throws Exception {
+        Path dir = temp.resolve("gradle-app");
+        Files.createDirectories(dir);
+        Files.writeString(dir.resolve("settings.gradle"), "rootProject.name = 'gradle-app'\n");
+        WarProject project = new WarProject();
+        project.setBuildTool(BuildTool.GRADLE);
+        project.setProjectDir(dir.toString());
+        assertEquals("gradle-app", project.resolvedLaunchProjectName());
     }
 
     @Test
