@@ -13,6 +13,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 import com.eap.management.config.WarProject;
+import com.eap.management.process.PomProjectName;
 
 public class ProjectEditDialog extends JDialog {
     private final JTextField name = new JTextField();
@@ -35,7 +36,8 @@ public class ProjectEditDialog extends JDialog {
         deployName.setText(project.getDeployName());
         deployName.putClientProperty("JTextField.placeholderText", "空ならビルドした WAR のファイル名そのまま");
         launchProjectName.setText(project.getLaunchProjectName());
-        launchProjectName.putClientProperty("JTextField.placeholderText", "空ならディレクトリ名（launch.json の projectName）");
+        launchProjectName.putClientProperty("JTextField.placeholderText",
+                "空なら pom.xml の artifactId（なければディレクトリ名）");
         appUrl.setText(project.getAppUrl());
         appUrl.putClientProperty("JTextField.placeholderText", "/app または http://localhost:8080/app");
 
@@ -47,6 +49,9 @@ public class ProjectEditDialog extends JDialog {
                 projectDir.setText(selected.toAbsolutePath().toString());
                 if (name.getText().isBlank()) {
                     name.setText(selected.getFileName().toString());
+                }
+                if (launchProjectName.getText().isBlank()) {
+                    PomProjectName.read(selected).ifPresent(launchProjectName::setText);
                 }
             }
         });

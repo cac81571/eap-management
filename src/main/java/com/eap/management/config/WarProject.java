@@ -11,6 +11,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.eap.management.process.PomProjectName;
+
 public class WarProject {
     private String id = UUID.randomUUID().toString();
     private String name = "";
@@ -95,12 +97,19 @@ public class WarProject {
         return projectDir == null || projectDir.isBlank() ? null : Path.of(projectDir.trim());
     }
 
-    /** launch.json の projectName。空ならディレクトリ名、それもなければ表示名。 */
+    /**
+     * launch.json の projectName。
+     * 設定値 → pom.xml の {@code <artifactId>} → ディレクトリ名 → 表示名。
+     */
     public String resolvedLaunchProjectName() {
         if (launchProjectName != null && !launchProjectName.isBlank()) {
             return launchProjectName.trim();
         }
         Path dir = projectPath();
+        Optional<String> fromPom = PomProjectName.read(dir);
+        if (fromPom.isPresent()) {
+            return fromPom.get();
+        }
         if (dir != null && dir.getFileName() != null) {
             return dir.getFileName().toString();
         }

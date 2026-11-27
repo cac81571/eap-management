@@ -65,13 +65,24 @@ class WarProjectTest {
     }
 
     @Test
-    void resolvedLaunchProjectNameUsesOverrideOrDirectoryName() {
+    void resolvedLaunchProjectNameUsesOverrideOrPomOrDirectoryName() throws Exception {
+        Path dir = temp.resolve("springmvc-probe");
+        Files.createDirectories(dir);
         WarProject project = new WarProject();
         project.setName("表示名");
-        project.setProjectDir(temp.resolve("springmvc-probe").toString());
+        project.setProjectDir(dir.toString());
         assertEquals("springmvc-probe", project.resolvedLaunchProjectName());
 
-        project.setLaunchProjectName("probe");
-        assertEquals("probe", project.resolvedLaunchProjectName());
+        Files.writeString(dir.resolve("pom.xml"), """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <project>
+                  <artifactId>probe-artifact</artifactId>
+                  <name>probe</name>
+                </project>
+                """);
+        assertEquals("probe-artifact", project.resolvedLaunchProjectName());
+
+        project.setLaunchProjectName("manual");
+        assertEquals("manual", project.resolvedLaunchProjectName());
     }
 }

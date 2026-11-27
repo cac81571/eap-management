@@ -51,7 +51,7 @@ mvn -q exec:java
    - ビルドコマンド（既定: `mvn -DskipTests package`）
    - WAR パス（`target/*.war` のようなグロブ可）
    - デプロイ名（空なら WAR ファイル名）
-   - projectName (launch.json)（空ならディレクトリ名）
+   - projectName (launch.json)（空なら pom.xml の `<artifactId>`、なければディレクトリ名）
 3. 左リストで「デプロイする WAR」を選びます。
 4. **起動** で EAP を起動し、**ビルド** / **デプロイ** / **ビルド＋デプロイ** で成果物を配置します。
    既定で **既存の WAR を削除する** がオンです。オフにすると既存のデプロイを残したまま追加配置します。
