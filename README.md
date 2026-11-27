@@ -23,7 +23,7 @@ JBoss / WildFly EAP の起動・停止、複数 WAR プロジェクトのビル�
 - Maven 3.9+（ビルド時）
 - 操作対象の JBoss EAP / WildFly
 - WAR プロジェクト側のビルドツール（Maven または Gradle。Gradle は Wrapper 推奨）
-- WAR プロジェクト側のビルドツール（Maven など）
+- Gradle 動作確認用サンプル: [`samples/gradle-war-sample`](samples/gradle-war-sample)
 
 ## 起動方法
 

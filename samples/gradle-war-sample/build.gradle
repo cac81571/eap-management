@@ -1,0 +1,25 @@
+plugins {
+    id 'war'
+    id 'java'
+}
+
+group = 'com.eap.sample'
+version = '1.0.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    providedCompile 'jakarta.servlet:jakarta.servlet-api:6.0.0'
+}
+
+tasks.named('war', War) {
+    archiveBaseName = 'gradle-war-sample'
+}

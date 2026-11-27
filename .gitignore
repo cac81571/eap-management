@@ -1,4 +1,6 @@
 target/
+.gradle/
+samples/**/build/
 .idea/
 *.iml
 .classpath
